@@ -59,6 +59,19 @@ export function voxelize(m: Mesh, g: Grid): Uint8Array {
   return votes.map((v) => +(v >= 2));
 }
 
+/**
+ * Fills holes that are only a cell wide, like the gap between a wheel and the body at low detail. Air in there gets faster and
+ * faster until the whole tunnel blows up. In the inner corner of a box 12 of the 18 neighbours are wall, more than that is a hole.
+ */
+export function fillHoles(solid: Uint8Array, g: Grid): Uint8Array {
+  const steps = DIRS.slice(1).map(([x, y, z]) => x + g.nx * (y + g.ny * z));
+  const walls = new Uint8Array(solid.length), holes: number[] = [];
+  const fill = (n: number): void => { for (const s of steps) if (!solid[n + s] && ++walls[n + s]! === 13) holes.push(n + s); };
+  solid.forEach((s, n) => { if (s) fill(n); });
+  for (let n = holes.pop(); n !== undefined; n = holes.pop()) { solid[n] = 1; fill(n); }
+  return solid;
+}
+
 /** Where the wall is, seen from a cell in a direction that meets it. */
 export function findWalls(m: Mesh, g: Grid): (cell: number, dir: number) => Wall {
   const near = new Map<number, [far: number, triangle: number]>();
@@ -85,7 +98,7 @@ export function findWalls(m: Mesh, g: Grid): (cell: number, dir: number) => Wall
     const next = near.get((cell + step) * Q + dir), last = near.get((cell - step) * Q + dir);
     if (next && next[0] < 0.1) return [1, ...normalOf(m, next[1])];
     if (last && last[0] > 0.9) return [0, ...normalOf(m, last[1])];
-    // Two lines out of three filled this cell although the surface has a hole here. Halfway is a fair guess.
+    // The surface has a hole here, or the cell next door was one and is filled now. Halfway is a fair guess.
     const l = Math.hypot(...d);
     return [0.5, d[0] / l, d[1] / l, d[2] / l];
   };
@@ -109,6 +122,6 @@ export function place(m: Mesh, g: Grid, ground: boolean, blocked = 0.06): Placed
     ground ? 1 - min[1] * scale : g.ny / 2 - ((min[1] + max[1]) / 2) * scale,
     g.nz / 2 - ((min[2] + max[2]) / 2) * scale,
   ]);
-  const solid = voxelize(mesh, g);
+  const solid = fillHoles(voxelize(mesh, g), g);
   return { mesh, solid, links: findLinks(g, solid, findWalls(mesh, g)), scale, size };
 }

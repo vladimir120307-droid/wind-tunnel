@@ -1,6 +1,9 @@
 import { afterAll, expect, test } from 'vitest';
-import { cells, DIRS, findLinks, index, STICKS, viscosityFor, type Flow, type Grid, type Wall } from '../src/lattice.ts';
+import { airFor, cells, DIRS, findLinks, index, STICKS, viscosityFor, type Flow, type Grid, type Wall } from '../src/lattice.ts';
+import { multiply, rotation, STILL, transform } from '../src/mesh.ts';
+import { meshOf, SHAPES } from '../src/shapes.ts';
 import { Tunnel } from '../src/tunnel.ts';
+import { place } from '../src/voxels.ts';
 import { average, close, open, read } from './gpu.ts';
 import { simulate } from './plain.ts';
 
@@ -71,4 +74,19 @@ test('a ball in slow, thick air has the drag that experiments give', async () =>
   expect(Math.abs(side)).toBeLessThan(0.01);
   expect(swing).toBeLessThan(0.02);
   t.destroy();
+}, 240_000);
+
+test('the car stays calm in the smallest tunnel', async () => {
+  // The gaps around its wheels are one cell wide here. Air in them got faster and faster, until the car was pushed
+  // forwards or the whole tunnel blew up.
+  const g: Grid = { nx: 128, ny: 56, nz: 64 };
+  for (const wind of [0, 5]) {
+    const { solid, links } = place(transform(meshOf(SHAPES.car!), multiply(rotation(1, wind), STILL)), g, true);
+    const t = await Tunnel.create(await open(), g, airFor(3e6), solid, links);
+    const { drag } = await average(t, 500, 300);
+    console.log(`car, wind from ${wind} degrees: drag ${drag.toFixed(3)}`);
+    expect(drag).toBeGreaterThan(0.5);
+    expect(drag).toBeLessThan(0.8);
+    t.destroy();
+  }
 }, 240_000);

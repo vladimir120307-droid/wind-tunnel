@@ -4,7 +4,7 @@ import { cells, DIRS, frontalArea, index, Q, type Grid } from '../src/lattice.ts
 import { bounds, multiply, normals, rotation, STILL, transform, Z_UP, type Mesh, type Vec } from '../src/mesh.ts';
 import { readModel } from '../src/readers.ts';
 import { meshOf, SHAPES } from '../src/shapes.ts';
-import { findWalls, place, voxelize } from '../src/voxels.ts';
+import { fillHoles, findWalls, place, voxelize } from '../src/voxels.ts';
 
 const volume = (m: Mesh): number => {
   let v = 0;
@@ -77,6 +77,22 @@ test('the wall is where the ball really ends, in all 18 directions', () => {
     }
   }
   expect(links).toBeGreaterThan(5000);
+});
+
+test('holes a cell wide are filled, everything wider stays open', () => {
+  const box: Grid = { nx: 20, ny: 20, nz: 20 }, solid = new Uint8Array(cells(box));
+  const paint = (value: number, [x0, x1]: number[], [y0, y1]: number[], [z0, z1]: number[]): void => {
+    for (let z = z0!; z <= z1!; z++) for (let y = y0!; y <= y1!; y++) for (let x = x0!; x <= x1!; x++) solid[index(box, x, y, z)] = value;
+  };
+  paint(1, [4, 15], [4, 15], [4, 15]);
+  // A corner cut out, a hole two cells wide and a slot between two plates that is open on all sides.
+  paint(0, [10, 15], [10, 15], [10, 15]);
+  paint(0, [6, 7], [12, 13], [4, 15]);
+  paint(1, [4, 15], [17, 17], [4, 15]);
+  const open = solid.slice();
+  paint(0, [12, 12], [6, 6], [4, 15]);
+  expect(count(open) - count(solid)).toBe(12);
+  expect(fillHoles(solid, box)).toEqual(open);
 });
 
 test('bodies fit into the tunnel and stand on the road', () => {
