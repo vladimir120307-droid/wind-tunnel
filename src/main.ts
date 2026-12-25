@@ -115,10 +115,10 @@ function results(): void {
   $('newton').textContent = last.length ? short(force, force < 10 ? 2 : 3) : '...';
   const watt = force * speed();
   $('power').textContent = last.length ? `It takes ${watt >= 1000 ? `${short(watt / 1000, 2)} kW` : `${short(watt, 2)} W`} to keep that up.` : '';
-  $('cd').textContent = cd.toFixed(2);
+  $('cd').textContent = last.length ? cd.toFixed(2) : '...';
   $('area').textContent = area < 0.01 ? `${short(area * 1e4)} cm²` : `${short(area)} m²`;
   $('lift-name').textContent = cl < 0 ? 'Pushed down by' : 'Lifted by';
-  $('lift').textContent = `${short(Math.abs(cl * push), 2)} N`;
+  $('lift').textContent = last.length ? `${short(Math.abs(cl * push), 2)} N` : '...';
   $('state').textContent = settled.length
     ? `Averaged over ${((tunnel.steps - from) / pass).toFixed(1)} fills of the tunnel`
     : `The air is settling, ${Math.round((100 * tunnel.steps) / from)} %`;
