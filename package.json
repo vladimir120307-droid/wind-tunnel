@@ -1,0 +1,36 @@
+{
+  "name": "wind-tunnel",
+  "version": "1.0.0",
+  "description": "Drop a 3D model into a wind tunnel that runs in the browser: smoke, pressure and drag on WebGPU.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Cyber_Lord",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vladimir120307-droid/wind-tunnel.git"
+  },
+  "homepage": "https://vladimir120307-droid.github.io/wind-tunnel/",
+  "keywords": ["wind-tunnel", "webgpu", "cfd", "lattice-boltzmann", "aerodynamics", "stl", "wgsl"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "validate": "node --experimental-strip-types --no-warnings scripts/validate.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.2.8",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@webgpu/types": "^0.1.66",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "webgpu": "^0.3.8"
+  }
+}
